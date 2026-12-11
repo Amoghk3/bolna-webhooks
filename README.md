@@ -41,6 +41,7 @@ change the state, and the duplicate is stored once.
 | Method | Path | Response |
 |---|---|---|
 | `POST` | `/webhooks/call-status` | `200 {"result": "accepted"}` for a new event, `200 {"result": "duplicate_ignored"}` for a repeat, `422` for an invalid payload |
+| `GET` | `/calls?status=&limit=&offset=` | `200` with calls, most recently updated first. Optional `status` filter; `limit` 1-100 (default 50) |
 | `GET` | `/calls/{call_id}` | `200` with current state and event history, `404` if the call is unknown |
 | `GET` | `/health` | `200 {"status": "ok"}` when the database is reachable |
 
@@ -212,6 +213,8 @@ What is covered:
   they should run as a separate deploy step.
 - **No logging or metrics** for duplicates and late events.
 - **Event history is not paginated.**
+- **`GET /calls` uses offset pagination**, which can skip or repeat calls that are
+  updated between page requests. Keyset (cursor) pagination would fix this.
 - **Connection pool size uses the library default** and is not configurable.
 
 ## One thing I'd do differently with more time

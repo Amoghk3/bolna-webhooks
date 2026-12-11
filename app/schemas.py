@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, Field
@@ -17,3 +18,20 @@ class WebhookEvent(BaseModel):
 
 class IngestResponse(BaseModel):
     result: Literal["accepted", "duplicate_ignored"]
+
+
+class CallEventOut(BaseModel):
+    event_id: str
+    status: CallStatus
+    timestamp: datetime  # provider's time
+    received_at: datetime  # our time
+    metadata: dict[str, Any]
+
+
+class CallStateResponse(BaseModel):
+    call_id: str
+    status: CallStatus
+    status_timestamp: datetime  # provider time of the event that set status
+    last_event_id: str
+    updated_at: datetime
+    events: list[CallEventOut]  # every distinct event, in provider-time order

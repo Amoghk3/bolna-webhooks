@@ -9,6 +9,9 @@ def create_pool() -> ConnectionPool:
     pool = ConnectionPool(
         DATABASE_URL,
         kwargs={"row_factory": dict_row},
+        # Test each connection before handing it out, so a database restart
+        # doesn't surface as a failed request.
+        check=ConnectionPool.check_connection,
         open=True,
     )
     pool.wait(timeout=10)  # fail at startup if the database is unreachable

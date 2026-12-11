@@ -15,5 +15,16 @@ services:
       timeout: 3s
       retries: 20
 
+  api:
+    build: .
+    environment:
+      # Inside the compose network the database host is the service name "db".
+      DATABASE_URL: postgresql://bolna:bolna@db:5432/bolna
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:

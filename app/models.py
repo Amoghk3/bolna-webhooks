@@ -53,3 +53,6 @@ class Call(Base):
     updated_at: Mapped[datetime] = mapped_column(
         TIMESTAMP(timezone=True), nullable=False, server_default=func.now()
     )
+
+    # Supports GET /calls, which lists the most recently updated calls first.
+    __table_args__ = (Index("ix_calls_updated_at", "updated_at"),)

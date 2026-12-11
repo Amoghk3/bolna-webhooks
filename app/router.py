@@ -1,9 +1,15 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from psycopg_pool import ConnectionPool
 
 from app import service
 from app.db import get_pool
-from app.schemas import CallStateResponse, IngestResponse, WebhookEvent
+from app.schemas import (
+    CallListResponse,
+    CallStateResponse,
+    CallStatus,
+    IngestResponse,
+    WebhookEvent,
+)
 
 router = APIRouter()
 
@@ -20,6 +26,17 @@ def receive_call_status(
 ):
     is_new = service.record_event(pool, event)
     return IngestResponse(result="accepted" if is_new else "duplicate_ignored")
+
+
+@router.get("/calls", response_model=CallListResponse)
+def list_calls(
+    status: CallStatus | None = None,
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    pool: ConnectionPool = Depends(get_pool),
+):
+    calls = service.list_calls(pool, status=status, limit=limit, offset=offset)
+    return CallListResponse(calls=calls, limit=limit, offset=offset)
 
 
 @router.get("/calls/{call_id}", response_model=CallStateResponse)

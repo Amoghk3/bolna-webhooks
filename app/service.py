@@ -90,3 +90,22 @@ def get_call(pool: ConnectionPool, call_id: str) -> dict[str, Any] | None:
             return None
         events = conn.execute(SELECT_CALL_EVENTS, params).fetchall()
     return {**call, "events": events}
+
+
+# The ::text cast lets Postgres know the parameter's type even when it's NULL.
+LIST_CALLS = """
+SELECT call_id, status, status_ts AS status_timestamp, last_event_id, updated_at
+FROM calls
+WHERE (%(status)s::text IS NULL OR status = %(status)s)
+ORDER BY updated_at DESC, call_id
+LIMIT %(limit)s OFFSET %(offset)s
+"""
+
+
+def list_calls(
+    pool: ConnectionPool, status: str | None, limit: int, offset: int
+) -> list[dict[str, Any]]:
+    """Return calls, most recently updated first, optionally filtered by status."""
+    params = {"status": status, "limit": limit, "offset": offset}
+    with pool.connection() as conn:
+        return conn.execute(LIST_CALLS, params).fetchall()

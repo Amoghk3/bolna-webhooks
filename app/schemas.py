@@ -28,10 +28,19 @@ class CallEventOut(BaseModel):
     metadata: dict[str, Any]
 
 
-class CallStateResponse(BaseModel):
+class CallSummary(BaseModel):
     call_id: str
     status: CallStatus
     status_timestamp: datetime  # provider time of the event that set status
     last_event_id: str
     updated_at: datetime
+
+
+class CallStateResponse(CallSummary):
     events: list[CallEventOut]  # every distinct event, in provider-time order
+
+
+class CallListResponse(BaseModel):
+    calls: list[CallSummary]
+    limit: int
+    offset: int

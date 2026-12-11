@@ -177,3 +177,36 @@ def test_every_status_has_a_rank():
     from app.schemas import CallStatus
 
     assert set(STATUS_RANK) == set(get_args(CallStatus))
+
+
+# ---------- Listing ----------
+
+
+def test_list_calls_newest_first_and_filters_by_status(client):
+    client.post(WEBHOOK_URL, json=make_event("evt_a", "call_a", "ringing", "2024-01-15T10:00:00Z"))
+    client.post(WEBHOOK_URL, json=make_event("evt_b", "call_b", "completed", "2024-01-15T10:05:00Z"))
+
+    body = client.get("/calls").json()
+    assert [c["call_id"] for c in body["calls"]] == ["call_b", "call_a"]
+
+    completed = client.get("/calls", params={"status": "completed"}).json()
+    assert [c["call_id"] for c in completed["calls"]] == ["call_b"]
+
+
+def test_list_calls_paginates(client):
+    for i in range(3):
+        client.post(WEBHOOK_URL, json=make_event(f"evt_{i}", f"call_{i}", "ringing", "2024-01-15T10:00:00Z"))
+
+    first = client.get("/calls", params={"limit": 2}).json()["calls"]
+    second = client.get("/calls", params={"limit": 2, "offset": 2}).json()["calls"]
+
+    assert len(first) == 2
+    assert len(second) == 1
+    assert {c["call_id"] for c in first + second} == {"call_0", "call_1", "call_2"}
+
+
+@pytest.mark.parametrize(
+    "params", [{"status": "banana"}, {"limit": 0}, {"limit": 101}, {"offset": -1}]
+)
+def test_list_calls_rejects_invalid_params(client, params):
+    assert client.get("/calls", params=params).status_code == 422
